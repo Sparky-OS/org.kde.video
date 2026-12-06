@@ -72,3 +72,41 @@ function shuffled(list, random) {
 function shellQuote(s) {
     return "'" + String(s).replace(/'/g, "'\\''") + "'";
 }
+
+// The video types the file dialog offers; shipped videos are found by the same list.
+var videoSuffixes = ["mp4", "m4v", "mkv", "webm", "mov", "avi", "mpg", "mpeg", "ogv", "ogg", "flv"];
+
+// The command that lists the videos packages install beside the system's wallpapers: the video files one
+// folder inside each given wallpapers folder (/usr/share/wallpapers/NAME/clip.mkv), the folders Plasma's own
+// Image wallpaper takes its pictures from. A folder that does not exist is skipped.
+function shippedVideosCommand(folders) {
+    var names = videoSuffixes.map(function (s) { return "-iname " + shellQuote("*." + s); }).join(" -o ");
+    var paths = folders.map(function (f) { return shellQuote(toLocalPath(f)); }).join(" ");
+    return "find -L " + paths + " -mindepth 2 -maxdepth 2 -type f \\( " + names + " \\) 2>/dev/null; true";
+}
+
+// A local path as the file dialog stores it in the config: decoded, with only '%', '#' and '?' escaped.
+function fileUrl(path) {
+    return "file://" + String(path).replace(/%/g, "%25").replace(/#/g, "%23").replace(/\?/g, "%3F");
+}
+
+// find's output -> the videos' URLs, sorted, each once.
+function parseShippedVideos(text) {
+    var seen = {};
+    var urls = [];
+    var lines = String(text).split("\n");
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (line.charAt(0) === "/" && !seen[line]) {
+            seen[line] = true;
+            urls.push(fileUrl(line));
+        }
+    }
+    return urls.sort();
+}
+
+// "particles-sbs.mkv (stereo-wallpapers)": the file and the folder it was installed in.
+function shippedVideoName(url) {
+    var parts = toLocalPath(url).split("/");
+    return parts[parts.length - 1] + " (" + parts[parts.length - 2] + ")";
+}
