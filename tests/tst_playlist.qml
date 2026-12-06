@@ -59,4 +59,30 @@ TestCase {
         compare(Playlist.shellQuote("it's here"), "'it'\\''s here'");
         compare(Playlist.shellQuote("$(rm -rf ~)"), "'$(rm -rf ~)'");
     }
+
+    function test_shippedVideosCommand() {
+        const command = Playlist.shippedVideosCommand(["file:///usr/share/wallpapers", "/home/me/it's mine/wallpapers"]);
+        verify(command.startsWith("find -L '/usr/share/wallpapers' '/home/me/it'\\''s mine/wallpapers' -mindepth 2 -maxdepth 2 -type f \\( "), command);
+        verify(command.indexOf("-iname '*.mkv' -o ") > 0, command);
+        verify(command.endsWith(" \\) 2>/dev/null; true"), command);
+    }
+
+    function test_parseShippedVideos() {
+        const text = "/usr/share/wallpapers/set/waves-sbs.mkv\n/usr/share/wallpapers/set/particles-sbs.mkv\n"
+            + "find: '/home/me/.local/share/wallpapers': No such file or directory\n\n"
+            + "/usr/share/wallpapers/set/particles-sbs.mkv\n/v/100% #1?.webm\n";
+        compare(Playlist.parseShippedVideos(text), [
+            "file:///usr/share/wallpapers/set/particles-sbs.mkv",
+            "file:///usr/share/wallpapers/set/waves-sbs.mkv",
+            "file:///v/100%25 %231%3F.webm"
+        ]);
+        compare(Playlist.parseShippedVideos(""), []);
+        // the stored form reads back as the path, as the file dialog's does
+        compare(Playlist.toLocalPath("file:///v/100%25 %231%3F.webm"), "/v/100% #1?.webm");
+    }
+
+    function test_shippedVideoName() {
+        compare(Playlist.shippedVideoName("file:///usr/share/wallpapers/stereo-wallpapers/particles-sbs.mkv"),
+                "particles-sbs.mkv (stereo-wallpapers)");
+    }
 }
