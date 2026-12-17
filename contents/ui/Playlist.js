@@ -68,6 +68,26 @@ function shuffled(list, random) {
     return out;
 }
 
+// The entry to play after `index`, and the queue to take it from: the next one, wrapping
+// around. At the end of a shuffled queue a new order is drawn, which never starts with the
+// video on screen (`avoid`, by default the entry at `index`). Returns {queue, index};
+// random is injectable for tests.
+function following(queue, index, shuffle, random, avoid) {
+    var next = (index + 1) % queue.length;
+    if (next !== 0 || !shuffle || queue.length < 2) {
+        return { queue: queue, index: next };
+    }
+    if (avoid === undefined) {
+        avoid = queue[index];
+    }
+    var order = shuffled(queue, random);
+    if (order[0] === avoid) {
+        order[0] = order[order.length - 1];
+        order[order.length - 1] = avoid;
+    }
+    return { queue: order, index: 0 };
+}
+
 // Single-quote a string for /bin/sh.
 function shellQuote(s) {
     return "'" + String(s).replace(/'/g, "'\\''") + "'";

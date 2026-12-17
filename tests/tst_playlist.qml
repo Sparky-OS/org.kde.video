@@ -55,6 +55,36 @@ TestCase {
         compare(Playlist.shuffled(["a", "b", "c"], () => 0), ["b", "c", "a"]);
     }
 
+    function test_followingWrapsInOrder() {
+        const q = ["a", "b", "c"];
+        compare(Playlist.following(q, 0, false), { queue: q, index: 1 });
+        compare(Playlist.following(q, 2, false), { queue: q, index: 0 });
+        compare(Playlist.following(["a"], 0, true), { queue: ["a"], index: 0 });
+    }
+
+    function test_followingReshufflesAtTheEnd() {
+        const q = ["a", "b", "c"];
+        // mid-queue: no new order
+        compare(Playlist.following(q, 0, true, () => 0), { queue: q, index: 1 });
+        compare(Playlist.following(q, 2, true, () => 0), { queue: ["b", "c", "a"], index: 0 });
+    }
+
+    function test_followingNeverRepeatsAcrossTheReshuffle() {
+        // This draw puts "c", which just played, first; it moves to the end instead.
+        const draws = [0, 0.9];
+        const random = () => draws.shift();
+        compare(Playlist.following(["a", "b", "c"], 2, true, random), { queue: ["a", "b", "c"], index: 0 });
+    }
+
+    function test_followingAvoidsTheVideoOnScreen() {
+        // The entry before the wrap (c) failed to open; a (on screen) must not come first.
+        const draws = [0, 0.9]; // shuffled(["a", "b", "c"]) -> ["c", "b", "a"] -> with the swap ["a", "b", "c"]
+        const random = () => draws.shift();
+        const next = Playlist.following(["a", "b", "c"], 2, true, random, "a");
+        verify(next.queue[0] !== "a", JSON.stringify(next));
+        compare(next.index, 0);
+    }
+
     function test_shellQuote() {
         compare(Playlist.shellQuote("it's here"), "'it'\\''s here'");
         compare(Playlist.shellQuote("$(rm -rf ~)"), "'$(rm -rf ~)'");
