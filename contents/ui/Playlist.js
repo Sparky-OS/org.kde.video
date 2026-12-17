@@ -90,19 +90,34 @@ function fileUrl(path) {
     return "file://" + String(path).replace(/%/g, "%25").replace(/#/g, "%23").replace(/\?/g, "%3F");
 }
 
-// find's output -> the videos' URLs, sorted, each once.
+// find's output -> the videos' URLs, sorted. A video is listed once per "NAME/file": the
+// first one found wins, and find reads the user's own wallpapers folder first, the way
+// Plasma itself prefers the user's copy of a wallpaper package.
 function parseShippedVideos(text) {
     var seen = {};
     var urls = [];
     var lines = String(text).split("\n");
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i];
-        if (line.charAt(0) === "/" && !seen[line]) {
-            seen[line] = true;
+        var key = line.split("/").slice(-2).join("/");
+        if (line.charAt(0) === "/" && !seen[key]) {
+            seen[key] = true;
             urls.push(fileUrl(line));
         }
     }
     return urls.sort();
+}
+
+// The index of the URL in urls that names the same file, or -1. The file dialog and
+// fileUrl() don't escape the same characters (brackets, for one), so compare paths.
+function indexOfFile(urls, url) {
+    var path = toLocalPath(url);
+    for (var i = 0; i < urls.length; i++) {
+        if (toLocalPath(urls[i]) === path) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 // "particles-sbs.mkv (stereo-wallpapers)": the file and the folder it was installed in.

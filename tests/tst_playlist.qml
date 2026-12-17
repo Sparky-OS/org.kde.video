@@ -81,6 +81,24 @@ TestCase {
         compare(Playlist.toLocalPath("file:///v/100%25 %231%3F.webm"), "/v/100% #1?.webm");
     }
 
+    function test_parseShippedVideosListsEachWallpaperOnce() {
+        // the user's copy (found first) hides the system's copy of the same NAME/file
+        const text = "/home/me/.local/share/wallpapers/set/a.mkv\n/usr/share/wallpapers/set/a.mkv\n/usr/share/wallpapers/other/a.mkv\n";
+        compare(Playlist.parseShippedVideos(text), [
+            "file:///home/me/.local/share/wallpapers/set/a.mkv",
+            "file:///usr/share/wallpapers/other/a.mkv"
+        ]);
+    }
+
+    function test_indexOfFileMatchesTheDialogsForm() {
+        // Qt escapes brackets where fileUrl() keeps them: the same file all the same
+        const urls = [Playlist.fileUrl("/w/set/a.mkv"), Playlist.fileUrl("/w/set/clip [4K] #2.mkv")];
+        compare(Playlist.indexOfFile(urls, "file:///w/set/clip%20%5B4K%5D%20%232.mkv"), 1);
+        compare(Playlist.indexOfFile(urls, "file:///w/set/clip [4K] %232.mkv"), 1);
+        compare(Playlist.indexOfFile(urls, "file:///w/set/b.mkv"), -1);
+        compare(Playlist.indexOfFile([], ""), -1);
+    }
+
     function test_shippedVideoName() {
         compare(Playlist.shippedVideoName("file:///usr/share/wallpapers/stereo-wallpapers/particles-sbs.mkv"),
                 "particles-sbs.mkv (stereo-wallpapers)");
