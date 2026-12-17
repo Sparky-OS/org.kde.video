@@ -76,6 +76,15 @@ TestCase {
         compare(Playlist.following(["a", "b", "c"], 2, true, random), { queue: ["a", "b", "c"], index: 0 });
     }
 
+    function test_followingAvoidsTheVideoOnScreen() {
+        // The entry before the wrap (c) failed to open; a (on screen) must not come first.
+        const draws = [0, 0.9]; // shuffled(["a", "b", "c"]) -> ["c", "b", "a"] -> with the swap ["a", "b", "c"]
+        const random = () => draws.shift();
+        const next = Playlist.following(["a", "b", "c"], 2, true, random, "a");
+        verify(next.queue[0] !== "a", JSON.stringify(next));
+        compare(next.index, 0);
+    }
+
     function test_shellQuote() {
         compare(Playlist.shellQuote("it's here"), "'it'\\''s here'");
         compare(Playlist.shellQuote("$(rm -rf ~)"), "'$(rm -rf ~)'");

@@ -70,16 +70,20 @@ function shuffled(list, random) {
 
 // The entry to play after `index`, and the queue to take it from: the next one, wrapping
 // around. At the end of a shuffled queue a new order is drawn, which never starts with the
-// video that just played. Returns {queue, index}; random is injectable for tests.
-function following(queue, index, shuffle, random) {
+// video on screen (`avoid`, by default the entry at `index`). Returns {queue, index};
+// random is injectable for tests.
+function following(queue, index, shuffle, random, avoid) {
     var next = (index + 1) % queue.length;
     if (next !== 0 || !shuffle || queue.length < 2) {
         return { queue: queue, index: next };
     }
+    if (avoid === undefined) {
+        avoid = queue[index];
+    }
     var order = shuffled(queue, random);
-    if (order[0] === queue[index]) {
+    if (order[0] === avoid) {
         order[0] = order[order.length - 1];
-        order[order.length - 1] = queue[index];
+        order[order.length - 1] = avoid;
     }
     return { queue: order, index: 0 };
 }
