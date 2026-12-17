@@ -8,6 +8,12 @@ import "Playlist.js" as Playlist
 // Two layers take turns. While one is on screen, the other has the next entry open and
 // paused on its first frame, so the switch at the end of a video is immediate. Changing
 // one player's source instead shows black while the next file opens (#19).
+//
+// The back layer is hidden, not stacked underneath. On Sparky Stereo OS each VideoOutput
+// showing 3D video has a stereo subsurface of its own, and a new one is always placed on
+// top of the others, whatever the items' z. Stacked layers then hid the video on screen
+// when a 3D video followed a 2D one. Hidden layers are correct everywhere; there, a switch
+// to a 3D video still blinks while its stereo layer is set up.
 Item {
     id: deck
 
