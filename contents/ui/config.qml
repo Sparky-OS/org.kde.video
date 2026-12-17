@@ -49,6 +49,8 @@ Kirigami.FormLayout {
     QQC2.ComboBox {
         id: shippedCombo
         Kirigami.FormData.label: i18nd(root.domain, "Videos on this computer:")
+        // as wide as the path field above, so "file (folder)" names aren't cut short
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 16
         visible: root.shippedVideos.length > 0
         model: root.shippedVideos.map(url => Playlist.shippedVideoName(url))
         currentIndex: root.shippedVideos.indexOf(root.cfg_Video)
