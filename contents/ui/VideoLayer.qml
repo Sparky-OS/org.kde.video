@@ -12,9 +12,16 @@ VideoOutput {
     property alias rate: mediaPlayer.playbackRate
     property alias loops: mediaPlayer.loops
 
+    // The current source failed to open or play. Kept here rather than read from
+    // mediaStatus: Qt can report a file's InvalidMedia after the next source was set.
+    property bool broken: false
+
+    // This layer is the one on screen. Its video starts as soon as it has loaded, since
+    // play() does nothing while Qt still reports the previous file's InvalidMedia.
+    property bool live: false
+
     signal ended()
-    // source is the file that failed (as String(player.source)), which may no longer be the player's
-    signal failed(string errorString, string source)
+    signal failed(string errorString)
 
     fillMode: VideoOutput.PreserveAspectCrop
 
@@ -24,11 +31,18 @@ VideoOutput {
         audioOutput: AudioOutput {
             id: audio
         }
+        onSourceChanged: layer.broken = false
         onMediaStatusChanged: {
             if (mediaStatus === MediaPlayer.EndOfMedia) {
                 layer.ended();
+            } else if (layer.live && playbackState !== MediaPlayer.PlayingState
+                       && (mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia)) {
+                play();
             }
         }
-        onErrorOccurred: (error, errorString) => layer.failed(errorString, String(source))
+        onErrorOccurred: (error, errorString) => {
+            layer.broken = true;
+            layer.failed(errorString);
+        }
     }
 }

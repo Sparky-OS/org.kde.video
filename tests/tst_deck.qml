@@ -22,7 +22,7 @@ TestCase {
         anchors.fill: parent
         muted: true
         property var played: []
-        onStarted: url => played.push(url.substring(url.lastIndexOf("/") + 1))
+        onSwitched: url => played.push(url.substring(url.lastIndexOf("/") + 1))
     }
 
     function init() {
@@ -59,10 +59,24 @@ TestCase {
         verify(deck.playing.endsWith("lime.webm"));
     }
 
+    // An m3u whose first two files were moved: the third must still come on screen. Qt's
+    // late InvalidMedia for a failed file used to land on the player already opening it.
+    function test_reachesAGoodEntryAfterTwoMissing() {
+        deck.play([clip("nope1.webm"), clip("nope2.webm"), clip("red.webm")]);
+        tryVerify(() => deck.playing.endsWith("red.webm") && deck.front.player.playbackState === MediaPlayer.PlayingState, 5000,
+                  "played " + deck.played);
+        tryVerify(() => deck.played.filter(p => p === "red.webm").length >= 2, 10000, "played " + deck.played);
+    }
+
+    function test_reachesAGoodEntryAfterTwoBroken() {
+        deck.play([clip("broken.webm"), clip("broken two.webm"), clip("red.webm")]);
+        tryVerify(() => deck.played.filter(p => p === "red.webm").length >= 2, 10000, "played " + deck.played);
+    }
+
     function test_givesUpOnAllBroken() {
         deck.play([clip("broken.webm"), clip("broken two.webm")]);
-        tryVerify(() => deck.failuresInARow >= 2, 5000);
-        wait(500);
+        tryVerify(() => deck.front.broken && deck.back.broken, 5000);
+        wait(200);
         const settled = deck.failuresInARow;
         verify(settled <= 4, "tried " + settled + " times");
         wait(1500);

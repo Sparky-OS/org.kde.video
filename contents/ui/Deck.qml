@@ -28,8 +28,9 @@ Item {
     property int failuresInARow: 0  // stops a playlist of broken files from spinning
     property string playing: ""     // the URL on screen
 
-    // A video went on screen (again, for one that is played twice in a row).
-    signal started(string url)
+    // A video was put on screen (again, for one played twice in a row). It may still
+    // fail to open; a failure moves on to the next one.
+    signal switched(string url)
 
     property VideoLayer front: layerA
     readonly property VideoLayer back: front === layerA ? layerB : layerA
@@ -38,24 +39,26 @@ Item {
         id: layerA
         anchors.fill: parent
         visible: deck.front === layerA
+        live: deck.front === layerA
         muted: deck.muted
         rate: deck.rate
         // A single video loops inside the player, which avoids reopening the file
         // (and the black flash that came with it) on every pass.
         loops: deck.queue.length > 1 ? 1 : MediaPlayer.Infinite
         onEnded: deck.ended(layerA)
-        onFailed: (errorString, source) => deck.failed(layerA, errorString, source)
+        onFailed: errorString => deck.failed(layerA, errorString)
     }
 
     VideoLayer {
         id: layerB
         anchors.fill: parent
         visible: deck.front === layerB
+        live: deck.front === layerB
         muted: deck.muted
         rate: deck.rate
         loops: deck.queue.length > 1 ? 1 : MediaPlayer.Infinite
         onEnded: deck.ended(layerB)
-        onFailed: (errorString, source) => deck.failed(layerB, errorString, source)
+        onFailed: errorString => deck.failed(layerB, errorString)
     }
 
     function play(urls) {
@@ -70,7 +73,7 @@ Item {
         preloadAfter(0);
         front.player.source = queue[0];
         front.player.play();
-        started(playing);
+        switched(playing);
     }
 
     function stop() {
@@ -98,9 +101,10 @@ Item {
         back.player.pause();
     }
 
+    // The back layer holds an entry that hasn't failed. It may still be opening: play()
+    // then starts it as soon as it can.
     function backReady() {
-        return backIndex >= 0 && back.player.mediaStatus !== MediaPlayer.InvalidMedia
-            && back.player.mediaStatus !== MediaPlayer.NoMedia;
+        return backIndex >= 0 && !back.broken && String(back.player.source) !== "";
     }
 
     function ended(layer) {
@@ -115,7 +119,7 @@ Item {
             // and look for the next one again.
             front.player.position = 0;
             front.player.play();
-            started(playing);
+            switched(playing);
             preloadAfter(backIndex);
         }
     }
@@ -127,16 +131,13 @@ Item {
         queueIndex = backIndex;
         playing = String(queue[queueIndex]);
         front.player.play();
-        started(playing);
+        switched(playing);
         old.player.stop();
         preloadAfter(queueIndex);
     }
 
-    function failed(layer, errorString, source) {
-        if (source !== String(layer.player.source)) {
-            return; // a late error from a file this player has already left
-        }
-        console.warn("org.kde.video:", source, errorString);
+    function failed(layer, errorString) {
+        console.warn("org.kde.video:", layer.player.source, errorString);
         if (queue.length < 2) {
             return;
         }
