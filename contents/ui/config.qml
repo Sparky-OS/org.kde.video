@@ -26,6 +26,9 @@ Kirigami.FormLayout {
 
     readonly property string domain: "plasma_wallpaper_org.kde.video"
 
+    // Videos that packages installed beside the system's wallpapers (ShippedVideos.qml finds them).
+    property var shippedVideos: []
+
     RowLayout {
         Kirigami.FormData.label: i18nd(root.domain, "Video or playlist:")
 
@@ -40,6 +43,41 @@ Kirigami.FormLayout {
             icon.name: "document-open"
             text: i18nd(root.domain, "Browse…")
             onClicked: fileDialog.open()
+        }
+    }
+
+    QQC2.ComboBox {
+        id: shippedCombo
+        Kirigami.FormData.label: i18nd(root.domain, "Videos on this computer:")
+        // as wide as the path field above, so "file (folder)" names aren't cut short
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 16
+        visible: root.shippedVideos.length > 0
+        // model before currentIndex: the other way round, a model arriving later resets the index to 0
+        model: root.shippedVideos.map(url => Playlist.shippedVideoName(url))
+        currentIndex: Playlist.indexOfFile(root.shippedVideos, root.cfg_Video)
+        displayText: currentIndex < 0 ? i18nd(root.domain, "Choose one…") : currentText
+        onActivated: index => {
+            root.cfg_Video = root.shippedVideos[index];
+            // choosing breaks the binding; Browse… can change the video afterwards
+            currentIndex = Qt.binding(() => Playlist.indexOfFile(root.shippedVideos, root.cfg_Video));
+        }
+    }
+
+    Loader {
+        id: shippedFinder
+        visible: false
+        source: "ShippedVideos.qml"
+        onStatusChanged: {
+            if (status === Loader.Error) {
+                console.warn("org.kde.video: listing the videos on this computer needs the org.kde.plasma.plasma5support QML module");
+            }
+        }
+    }
+
+    Connections {
+        target: shippedFinder.item
+        function onFound(urls) {
+            root.shippedVideos = urls;
         }
     }
 

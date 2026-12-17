@@ -21,6 +21,8 @@ kpackagetool6 --type Plasma/Wallpaper --install org.kde.video
 
 Use `--upgrade` instead of `--install` to update. Then go into the wallpaper or lock screen settings and choose "Video" instead of "Image".
 
+Videos installed in a folder of their own inside a wallpapers folder (for example `/usr/share/wallpapers/NAME/clip.mkv` from a package, or `~/.local/share/wallpapers/NAME/clip.mkv`) are listed under "Videos on this computer", so they can be chosen without browsing for them.
+
 SparkyLinux users can install it from APTus instead.
 
 ## FAQ
